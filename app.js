@@ -2,115 +2,61 @@
   "use strict";
 
   var STORAGE_KEY = "40dc-state-v1";
-  var TOTAL_DAYS = 40;
 
   // ---------------------------------------------------------------------
-  // Sample plan data (placeholder until the real trainer sheet is loaded)
+  // Build the 40-day view model from the imported sheet data (plan-data.js)
   // ---------------------------------------------------------------------
-  var BREAKFAST = [
-    { name: "Oats, Whey & Banana", weight: 250, cal: 320, protein: 28 },
-    { name: "4 Egg Whites, 2 Whole Eggs & Toast", weight: 220, cal: 290, protein: 26 },
-    { name: "Greek Yogurt, Berries & Almonds", weight: 200, cal: 270, protein: 18 },
-    { name: "Paneer Bhurji & Multigrain Toast", weight: 230, cal: 310, protein: 22 },
-    { name: "Protein Smoothie & Peanut Butter", weight: 300, cal: 340, protein: 30 }
-  ];
-  var LUNCH = [
-    { name: "Grilled Chicken, Brown Rice & Salad", weight: 350, cal: 520, protein: 42 },
-    { name: "Dal, Roti, Sabzi & Curd", weight: 400, cal: 480, protein: 24 },
-    { name: "Fish Curry, Quinoa & Veggies", weight: 360, cal: 500, protein: 38 },
-    { name: "Rajma, Rice & Salad", weight: 380, cal: 470, protein: 20 },
-    { name: "Turkey Wrap & Sweet Potato", weight: 320, cal: 460, protein: 34 }
-  ];
-  var SNACKS = [
-    { name: "Roasted Chana & Green Tea", weight: 100, cal: 160, protein: 9 },
-    { name: "Protein Shake & Almonds", weight: 180, cal: 220, protein: 24 },
-    { name: "Fruit Bowl & Peanut Butter", weight: 200, cal: 210, protein: 6 },
-    { name: "Sprouts Salad", weight: 150, cal: 140, protein: 10 },
-    { name: "Cottage Cheese & Cucumber", weight: 160, cal: 150, protein: 16 }
-  ];
-  var DINNER = [
-    { name: "Grilled Fish & Steamed Veggies", weight: 300, cal: 380, protein: 36 },
-    { name: "Chicken Soup & Salad", weight: 320, cal: 340, protein: 32 },
-    { name: "Paneer Tikka & Sauteed Veggies", weight: 280, cal: 360, protein: 24 },
-    { name: "Egg Curry & 1 Roti", weight: 260, cal: 330, protein: 22 },
-    { name: "Soya Chunks Stir Fry", weight: 270, cal: 310, protein: 26 }
-  ];
-  var WORKOUTS = [
-    { split: "Push Day", exercises: [
-      { name: "Bench Press", sets: 4, reps: "10" },
-      { name: "Overhead Press", sets: 3, reps: "12" },
-      { name: "Incline Dumbbell Press", sets: 3, reps: "12" },
-      { name: "Triceps Pushdown", sets: 3, reps: "15" },
-      { name: "Lateral Raises", sets: 3, reps: "15" }
-    ]},
-    { split: "Pull Day", exercises: [
-      { name: "Deadlift", sets: 4, reps: "8" },
-      { name: "Lat Pulldown", sets: 4, reps: "10" },
-      { name: "Barbell Row", sets: 3, reps: "12" },
-      { name: "Face Pulls", sets: 3, reps: "15" },
-      { name: "Bicep Curls", sets: 3, reps: "12" }
-    ]},
-    { split: "Leg Day", exercises: [
-      { name: "Back Squat", sets: 4, reps: "10" },
-      { name: "Romanian Deadlift", sets: 3, reps: "12" },
-      { name: "Walking Lunges", sets: 3, reps: "12/side" },
-      { name: "Leg Press", sets: 3, reps: "15" },
-      { name: "Calf Raises", sets: 4, reps: "20" }
-    ]},
-    { split: "Core + HIIT", exercises: [
-      { name: "Plank", sets: 3, reps: "60 sec" },
-      { name: "Hanging Leg Raise", sets: 3, reps: "15" },
-      { name: "Mountain Climbers", sets: 3, reps: "30" },
-      { name: "Burpees", sets: 4, reps: "15" },
-      { name: "Russian Twists", sets: 3, reps: "20" }
-    ]},
-    { split: "Cardio + Abs", exercises: [
-      { name: "Treadmill Intervals", sets: 6, reps: "1 min on / 1 off" },
-      { name: "Cable Crunch", sets: 3, reps: "15" },
-      { name: "Bicycle Crunch", sets: 3, reps: "20" },
-      { name: "Jump Rope", sets: 5, reps: "2 min" }
-    ]}
-  ];
+  var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+  function dateLine(dateStr, weekday) {
+    var parts = dateStr.split("-"); // YYYY-MM-DD
+    var mon = MONTHS[parseInt(parts[1], 10) - 1];
+    var day = parseInt(parts[2], 10);
+    return weekday.toUpperCase() + " · " + mon + " " + day;
+  }
+
+  function buildDays() {
+    var mealBank = PLAN_DATA.mealBank;
+    var workoutBank = PLAN_DATA.workoutBank;
+    return PLAN_DATA.daily.map(function (d) {
+      var idx = d.mealCycleId - 1;
+      return {
+        day: d.day,
+        dateLine: dateLine(d.date, d.weekday),
+        phase: d.phase,
+        isDeload: d.phase === "Deload",
+        splitDay: d.splitDay,
+        workout: workoutBank[d.lookupKey],
+        cardio: { on: d.cardio, detail: d.cardioDetail, kcal: d.cardioKcal },
+        stepsTarget: d.stepsTarget,
+        meals: {
+          BREAKFAST: mealBank.Breakfast[idx],
+          LUNCH: mealBank.Lunch[idx],
+          SNACK: mealBank.Snack[idx],
+          DINNER: mealBank.Dinner[idx]
+        },
+        deloadAddOn: d.deloadAddOn,
+        nutrition: {
+          calorieTarget: d.calorieIntakeTarget,
+          proteinTarget: d.proteinTarget,
+          mealCalories: d.mealCaloriesTotal,
+          mealProtein: d.mealProteinTotal,
+          totalBurn: d.totalBurn,
+          netDeficit: d.netDeficit
+        },
+        note: d.note
+      };
+    });
+  }
+
+  var DAYS = buildDays();
+  var TOTAL_DAYS = DAYS.length;
+
   var TAGLINES = [
     "NO EXCUSES", "OWN THE GRIND", "PAIN IS TEMPORARY", "ONE DAY CLOSER",
     "BEAST MODE", "DISCIPLINE OVER MOTIVATION", "SHOW UP ANYWAY", "EARN IT TODAY",
     "OUTWORK YESTERDAY", "NO ZERO DAYS"
   ];
-
-  function generateDays(totalDays) {
-    var days = [];
-    for (var d = 1; d <= totalDays; d++) {
-      var isRest = d % 7 === 0;
-      var workout;
-      if (isRest) {
-        workout = { split: "Rest / Active Recovery", isRest: true, exercises: [
-          { name: "Light Walk", sets: 1, reps: "30 min" },
-          { name: "Full Body Stretch", sets: 1, reps: "15 min" },
-          { name: "Foam Rolling", sets: 1, reps: "10 min" }
-        ]};
-      } else {
-        var wIdx = (d - 1) % WORKOUTS.length;
-        workout = { split: WORKOUTS[wIdx].split, isRest: false, exercises: WORKOUTS[wIdx].exercises };
-      }
-      var steps = Math.min(12000, 8000 + Math.floor((d - 1) / 5) * 500);
-      days.push({
-        day: d,
-        tagline: TAGLINES[(d - 1) % TAGLINES.length],
-        isMilestone: d % 10 === 0,
-        steps: steps,
-        workout: workout,
-        meals: {
-          breakfast: BREAKFAST[(d - 1) % BREAKFAST.length],
-          lunch: LUNCH[(d - 1) % LUNCH.length],
-          snacks: SNACKS[(d - 1) % SNACKS.length],
-          dinner: DINNER[(d - 1) % DINNER.length]
-        }
-      });
-    }
-    return days;
-  }
-
-  var DAYS = generateDays(TOTAL_DAYS);
 
   // ---------------------------------------------------------------------
   // State
@@ -162,7 +108,9 @@
     flame: '<svg viewBox="0 0 24 24" width="12" height="12"><path fill="var(--accent)" d="M12 23c-4 0-7-3-7-7 0-4 3-6 3-10 2 2 3 4 3 6 1-2 1-4 0-6 3 2 5 6 5 10 0 4-3 7-4 7z"/></svg>',
     bowl: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0016 0H4z"/><path d="M12 11V4"/></svg>',
     barbell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12"/><line x1="6" y1="7" x2="6" y2="17"/><line x1="3" y1="9" x2="3" y2="15"/><line x1="18" y1="7" x2="18" y2="17"/><line x1="21" y1="9" x2="21" y2="15"/></svg>',
-    steps: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="4" height="7"/><rect x="10" y="9" width="4" height="12"/><rect x="17" y="4" width="4" height="17"/></svg>',
+    steps: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="4" height="7"/><rect x="10" y="9" width="4" height="12"/><rect x="17" y="4" width="4" height="17"/></svg>',
+    pulse: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 7 4-14 2 7h6"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.5-7-11a7 7 0 0114 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
   };
 
@@ -220,45 +168,70 @@
   function renderDayScreen(vm) {
     var d = vm.dayData;
     var isCompleted = !!state.completed[vm.currentDay];
+    var tagline = TAGLINES[(vm.currentDay - 1) % TAGLINES.length];
 
     var badges = "";
     if (vm.streak > 0) {
       badges += '<div class="badge">' + ICON.flame + '<span>' + vm.streak + " DAY STREAK</span></div>";
     }
-    if (d.isMilestone) {
-      badges += '<div class="badge milestone">MILESTONE DAY</div>';
+    if (d.isDeload) {
+      badges += '<div class="badge deload">DELOAD WEEK</div>';
     }
 
-    var meals = [
-      { type: "BREAKFAST", m: d.meals.breakfast },
-      { type: "LUNCH", m: d.meals.lunch },
-      { type: "SNACKS", m: d.meals.snacks },
-      { type: "DINNER", m: d.meals.dinner }
-    ];
-    var mealsHtml = meals.map(function (item) {
-      return '<div class="card">' +
-        '<div class="meal-type">' + item.type + '</div>' +
-        '<div class="meal-name">' + esc(item.m.name) + '</div>' +
+    var noteHtml = "";
+    if (d.note) {
+      noteHtml = '<div class="note-banner">' + ICON.pin + '<div><div class="note-label">CHECKPOINT</div><div class="note-text">' + esc(d.note) + '</div></div></div>';
+    }
+
+    var mealOrder = ["BREAKFAST", "LUNCH", "SNACK", "DINNER"];
+    var mealsHtml = mealOrder.map(function (type) {
+      var m = d.meals[type];
+      return '<div class="card meal-card">' +
+        '<div class="meal-type">' + type + '</div>' +
+        '<div class="meal-name">' + esc(m.name) + '</div>' +
+        '<div class="meal-ingredients">' + esc(m.ingredients) + '</div>' +
         '<div class="tag-row">' +
-          '<span class="tag">' + item.m.weight + 'g</span>' +
-          '<span class="tag">' + item.m.cal + ' kcal</span>' +
-          '<span class="tag">' + item.m.protein + 'g protein</span>' +
+          '<span class="tag">' + m.cal + ' kcal</span>' +
+          '<span class="tag">' + m.protein + 'g protein</span>' +
+          '<span class="tag">' + m.carbs + 'g carbs</span>' +
+          '<span class="tag">' + m.fat + 'g fat</span>' +
         '</div>' +
       '</div>';
     }).join("");
 
-    var exercisesHtml = d.workout.exercises.map(function (ex) {
-      return '<div class="exercise-row">' +
-        '<div class="exercise-name">' + esc(ex.name) + '</div>' +
-        '<div class="exercise-reps">' + ex.sets + ' × ' + esc(ex.reps) + '</div>' +
-      '</div>';
-    }).join("");
+    var addonHtml = "";
+    if (d.deloadAddOn) {
+      addonHtml = '<div class="addon-strip">' + ICON.flame +
+        '<span><strong>Deload add-on:</strong> ' + esc(d.deloadAddOn.food) + ' (+' + d.deloadAddOn.kcal + ' kcal, +' + d.deloadAddOn.protein + 'g protein)</span></div>';
+    }
 
+    var n = d.nutrition;
+    var fuelSummary = '<div class="fuel-summary">Est. ' + n.mealCalories + ' kcal · ' + n.mealProtein + 'g protein logged toward a ' + n.calorieTarget + ' kcal / ' + n.proteinTarget + 'g target &nbsp;·&nbsp; Burn ~' + n.totalBurn + ' kcal &nbsp;·&nbsp; Net deficit ~' + n.netDeficit + ' kcal</div>';
+
+    var exercisesHtml;
+    if (d.workout.isRest) {
+      exercisesHtml = '<div class="card rest-card">' + esc(d.workout.restNote) + '</div>';
+    } else {
+      exercisesHtml = d.workout.exercises.map(function (ex) {
+        return '<div class="exercise-row">' +
+          '<div class="exercise-name">' + esc(ex.name) + '</div>' +
+          '<div class="exercise-reps">' + ex.sets + ' × ' + esc(ex.reps) + '</div>' +
+        '</div>';
+      }).join("");
+    }
+    var restBetweenHtml = (!d.workout.isRest && d.workout.restBetweenSets)
+      ? '<div class="section-sub">Rest between sets: ' + esc(d.workout.restBetweenSets) + '</div>' : "";
+    var workoutKcalPill = (!d.workout.isRest && d.workout.estCalories)
+      ? '<span class="pill">~' + d.workout.estCalories + ' kcal</span>' : "";
+
+    var cardioHtml = d.cardio.on
+      ? '<div>' + ICON.pulse + '<div class="activity-label">CARDIO</div><div class="activity-detail">' + esc(d.cardio.detail) + '</div><div class="activity-kcal">~' + d.cardio.kcal + ' kcal</div></div>'
+      : '<div>' + ICON.pulse + '<div class="activity-label">CARDIO</div><div class="activity-detail">' + esc(d.cardio.detail) + '</div></div>';
+
+    var progressPct = Math.round((vm.currentDay / TOTAL_DAYS) * 100) + "%";
     var deltaHtml = vm.hasDelta
       ? '<div class="delta" style="color:var(--' + vm.deltaClass + ')">' + esc(vm.deltaText) + '</div>'
       : "";
-
-    var progressPct = Math.round((vm.currentDay / TOTAL_DAYS) * 100) + "%";
 
     return (
       '<div class="header">' +
@@ -273,23 +246,29 @@
           '<button class="nav-btn" data-action="next" aria-label="Next day"' + (vm.currentDay >= TOTAL_DAYS ? " disabled" : "") + '>' + ICON.chevronRight + '</button>' +
         '</div>' +
         '<div class="progress-track"><div class="progress-fill" style="width:' + progressPct + '"></div></div>' +
-        '<div class="tagline display">' + esc(d.tagline) + '</div>' +
+        '<div class="date-line">' + esc(d.dateLine) + '</div>' +
+        '<div class="tagline display">' + esc(tagline) + '</div>' +
       '</div>' +
 
       '<div class="body-scroll">' +
+        noteHtml +
+
         '<div>' +
-          '<div class="section-head">' + ICON.bowl + '<div class="section-title display">TODAY\'S FUEL</div></div>' +
-          '<div class="meal-grid">' + mealsHtml + '</div>' +
+          '<div class="section-head">' + ICON.bowl + '<div class="section-title display">TODAY\'S FUEL</div><span class="pill">' + n.calorieTarget + ' kcal · ' + n.proteinTarget + 'g</span></div>' +
+          '<div class="meal-list">' + mealsHtml + '</div>' +
+          addonHtml +
+          fuelSummary +
         '</div>' +
 
         '<div>' +
-          '<div class="section-head">' + ICON.barbell + '<div class="section-title display">' + esc(d.workout.split.toUpperCase()) + '</div></div>' +
+          '<div class="section-head">' + ICON.barbell + '<div class="section-title display">' + esc(d.splitDay.toUpperCase()) + (d.workout.isRest ? "" : " DAY") + '</div>' + workoutKcalPill + '</div>' +
+          restBetweenHtml +
           '<div class="exercise-list">' + exercisesHtml + '</div>' +
         '</div>' +
 
-        '<div class="steps-card">' +
-          '<div><div class="steps-label">STEP CHALLENGE</div><div class="steps-value display">' + d.steps.toLocaleString() + ' STEPS</div></div>' +
-          ICON.steps +
+        '<div class="activity-grid">' +
+          '<div class="card activity-tile"><div>' + ICON.steps + '<div class="activity-label">STEP CHALLENGE</div><div class="activity-value display">' + d.stepsTarget.toLocaleString() + '</div></div></div>' +
+          '<div class="card activity-tile">' + cardioHtml + '</div>' +
         '</div>' +
 
         '<div class="weight-card">' +

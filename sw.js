@@ -1,8 +1,9 @@
-var CACHE_NAME = "40dc-shell-v1";
+var CACHE_NAME = "40dc-shell-v2";
 var SHELL_FILES = [
   "./",
   "./index.html",
   "./style.css",
+  "./plan-data.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
